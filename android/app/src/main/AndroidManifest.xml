@@ -10,6 +10,17 @@
         android:label="wallvault"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- Enable Impeller -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="true" />
+
+        <!-- Enable Flutter GPU -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableFlutterGPU"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -27,10 +38,6 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <meta-data
-                android:name="io.flutter.embedding.android.EnableImpeller"
-                android:value="true"
-                />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
