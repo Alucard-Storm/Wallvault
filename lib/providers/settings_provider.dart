@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
 
 class SettingsProvider with ChangeNotifier {
+  static const _secure = FlutterSecureStorage();
   String? _apiKey;
   String _defaultCategories = AppConstants.categoryAll;
   String _defaultPurity = AppConstants.puritySFW;
@@ -44,7 +46,14 @@ class SettingsProvider with ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      _apiKey = prefs.getString('apiKey');
+      // The key lives in the keystore; move any old plain-text copy over once.
+      _apiKey = await _secure.read(key: 'apiKey');
+      final legacyKey = prefs.getString('apiKey');
+      if (legacyKey != null) {
+        _apiKey ??= legacyKey;
+        await _secure.write(key: 'apiKey', value: _apiKey);
+        await prefs.remove('apiKey');
+      }
       _defaultCategories =
           prefs.getString('defaultCategories') ?? AppConstants.categoryAll;
       _defaultPurity =
@@ -78,11 +87,10 @@ class SettingsProvider with ChangeNotifier {
   Future<void> setApiKey(String? key) async {
     final trimmedKey = key?.trim();
     _apiKey = trimmedKey;
-    final prefs = await SharedPreferences.getInstance();
     if (trimmedKey != null && trimmedKey.isNotEmpty) {
-      await prefs.setString('apiKey', trimmedKey);
+      await _secure.write(key: 'apiKey', value: trimmedKey);
     } else {
-      await prefs.remove('apiKey');
+      await _secure.delete(key: 'apiKey');
     }
     notifyListeners();
   }
@@ -187,7 +195,7 @@ class SettingsProvider with ChangeNotifier {
     _glassTintAmount = 0.35;
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('apiKey');
+    await _secure.delete(key: 'apiKey');
     await prefs.remove('defaultCategories');
     await prefs.remove('defaultPurity');
     await prefs.remove('defaultSorting');
