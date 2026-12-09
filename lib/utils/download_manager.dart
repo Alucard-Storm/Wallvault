@@ -77,17 +77,6 @@ class DownloadManager {
   static bool get isDownloading => _isProcessing;
   static String? get currentDownloadId => _currentTask?.wallpaperId;
   
-  // Request storage permission (Android 12+ uses READ_MEDIA_IMAGES)
-  static Future<bool> requestPermission() async {
-    if (Platform.isAndroid) {
-      // Android 12+ (API 32+) uses READ_MEDIA_IMAGES permission
-      // For older versions or saving to gallery, storage might be needed depending on implementation
-      // But Gal handles permissions internally for saving
-      return true;
-    }
-    return true;
-  }
-  
   // Add download to queue
   static Future<String?> downloadWallpaper({
     required String url,
@@ -147,7 +136,8 @@ class DownloadManager {
   }) async {
     try {
       // Get file extension
-      final extension = url.split('.').last.split('?').first;
+      final name = Uri.parse(url).pathSegments.last;
+      final extension = name.contains('.') ? name.split('.').last : 'jpg';
       
       // Get directories
       final directory = await getApplicationDocumentsDirectory();
