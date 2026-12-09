@@ -112,6 +112,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Bundled so google_fonts never downloads Roboto Condensed at runtime.
+  assets:
+    - google_fonts/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
