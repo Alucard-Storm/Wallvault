@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:gal/gal.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class DownloadTask {
@@ -33,7 +34,8 @@ class DownloadConfig {
 }
 
 // Download Worker (runs in a separate isolate)
-Future<void> _downloadWorker(DownloadConfig config) async {
+@visibleForTesting
+Future<void> downloadWorker(DownloadConfig config) async {
   final client = http.Client();
   final file = File(config.savePath);
   IOSink? sink;
@@ -156,7 +158,7 @@ class DownloadManager {
       
       // Spawn the isolate
       await Isolate.spawn(
-        _downloadWorker,
+        downloadWorker,
         DownloadConfig(
           url: url,
           savePath: filePath,
