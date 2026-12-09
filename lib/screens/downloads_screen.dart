@@ -228,6 +228,7 @@ class DownloadsScreen extends StatelessWidget {
                                 Image.file(
                                   File(download.filePath),
                                   fit: BoxFit.cover,
+                                  cacheWidth: 400, // decode thumbnail-size, not full-res
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
                                       color: Colors.grey[900],

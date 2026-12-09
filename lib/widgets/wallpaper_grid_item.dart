@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -162,16 +161,19 @@ class _WallpaperGridItemState extends State<WallpaperGridItem> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<FavoritesProvider, DownloadsProvider>(
-      builder: (context, favoritesProvider, downloadsProvider, child) {
-        final isFavorite = favoritesProvider.isFavorite(widget.wallpaper.id);
-        final isDownloaded = downloadsProvider.isDownloaded(
-          widget.wallpaper.id,
-        );
-        final downloadProgress = downloadsProvider.getProgress(
-          widget.wallpaper.id,
-        );
-        final isInQueue = downloadsProvider.isInQueue(widget.wallpaper.id);
+    // Selector: rebuild only when this item's own state changes, not on every
+    // download-progress tick of any other wallpaper.
+    final id = widget.wallpaper.id;
+    return Selector2<FavoritesProvider, DownloadsProvider,
+        (bool, bool, double?, bool)>(
+      selector: (_, fav, dl) => (
+        fav.isFavorite(id),
+        dl.isDownloaded(id),
+        dl.getProgress(id),
+        dl.isInQueue(id),
+      ),
+      builder: (context, state, child) {
+        final (isFavorite, isDownloaded, downloadProgress, isInQueue) = state;
 
         return GestureDetector(
           onTapDown: _onTapDown,
@@ -366,11 +368,8 @@ class _WallpaperGridItemState extends State<WallpaperGridItem> {
                       child: RepaintBoundary( // Optimization: Isolate expensive backdrop filter
                         child: ClipRRect(
                                 borderRadius: BorderRadius.circular(20),
-                                child: BackdropFilter(
-                                  filter: ImageFilter.blur(
-                                    sigmaX: 10,
-                                    sigmaY: 10,
-                                  ),
+                                child: Padding(
+                                  padding: EdgeInsets.zero,
                                   child: Container(
                                     width: 40,
                                     height: 40,
@@ -383,7 +382,7 @@ class _WallpaperGridItemState extends State<WallpaperGridItem> {
                                                 .primary
                                                 .withValues(alpha: 0.2)
                                           : Colors.white.withValues(
-                                              alpha: 0.15,
+                                              alpha: 0.25,
                                             ),
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
