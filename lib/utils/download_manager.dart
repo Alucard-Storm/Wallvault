@@ -34,38 +34,34 @@ class DownloadConfig {
 
 // Download Worker (runs in a separate isolate)
 Future<void> _downloadWorker(DownloadConfig config) async {
+  final client = http.Client();
+  final file = File(config.savePath);
+  IOSink? sink;
   try {
-    final client = http.Client();
-    final request = http.Request('GET', Uri.parse(config.url));
-    final response = await client.send(request);
-
-    if (response.statusCode == 200) {
-      final contentLength = response.contentLength ?? 0;
-      final file = File(config.savePath);
-      final sink = file.openWrite();
-      
-      int downloadedBytes = 0;
-      
-      await for (final chunk in response.stream) {
-        sink.add(chunk);
-        downloadedBytes += chunk.length;
-        
-        if (contentLength > 0) {
-          final progress = downloadedBytes / contentLength;
-          config.sendPort.send(progress); // Send progress update
-        }
-      }
-      
-      await sink.flush();
-      await sink.close();
-      client.close();
-      
-      config.sendPort.send('DONE'); // Send completion signal
-    } else {
+    final response = await client.send(http.Request('GET', Uri.parse(config.url)));
+    if (response.statusCode != 200) {
       config.sendPort.send(Exception('Failed to download: ${response.statusCode}'));
+      return;
     }
+
+    final contentLength = response.contentLength ?? 0;
+    sink = file.openWrite();
+    var downloadedBytes = 0;
+    await for (final chunk in response.stream) {
+      sink.add(chunk);
+      downloadedBytes += chunk.length;
+      if (contentLength > 0) config.sendPort.send(downloadedBytes / contentLength);
+    }
+    await sink.close();
+    sink = null;
+    config.sendPort.send('DONE');
   } catch (e) {
-    config.sendPort.send(e);
+    // Don't leave a half-written file that looks like a finished download.
+    await sink?.close().catchError((_) {});
+    if (await file.exists()) await file.delete();
+    config.sendPort.send(e is Exception || e is Error ? e : Exception('$e'));
+  } finally {
+    client.close();
   }
 }
 
