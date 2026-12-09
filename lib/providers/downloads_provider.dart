@@ -79,6 +79,7 @@ class DownloadsProvider with ChangeNotifier {
   // Remove from queue tracking
   void removeFromQueue(String wallpaperId) {
     _queuedDownloads.remove(wallpaperId);
+    _downloadProgress.remove(wallpaperId); // a retry must start from 0
     notifyListeners();
   }
 
@@ -194,6 +195,9 @@ class DownloadsProvider with ChangeNotifier {
 
   // Update download progress
   void updateProgress(String wallpaperId, double progress) {
+    // Throttle: isolate sends a tick per chunk; repaint only on 1% steps.
+    final old = _downloadProgress[wallpaperId] ?? 0;
+    if (progress < 1 && progress - old < 0.01) return;
     _downloadProgress[wallpaperId] = progress;
     notifyListeners();
   }
