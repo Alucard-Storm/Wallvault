@@ -50,8 +50,8 @@ android {
         release {
             // Falls back to debug signing when key.properties is absent so local release builds still work.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
     }
 }
